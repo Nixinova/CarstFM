@@ -1,7 +1,5 @@
 package com.nixinova.carstfm.app.car
 
-import android.os.Handler
-import android.os.Looper
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
@@ -18,28 +16,24 @@ import com.nixinova.carstfm.shared.model.Settings
 import com.nixinova.carstfm.R
 import com.nixinova.carstfm.shared.display.GlanceDisplay
 import com.nixinova.carstfm.shared.display.TrackDisplay
+import com.nixinova.carstfm.shared.handler.HandlerData
+import com.nixinova.carstfm.shared.handler.UiHandler
 import com.nixinova.carstfm.shared.model.settings.BookmarkType
 import com.nixinova.carstfm.shared.model.settings.BookmarksSetting
-import java.time.Duration
-import java.time.Instant
 
 class CarAppScreen(
     carContext: CarContext,
-    private val repository: LastFmRepository,
+    repository: LastFmRepository,
     private val settings: Settings
 ) : Screen(carContext) {
-    // Interval to refetch current track info
-    val refetchTime: Duration = Duration.ofSeconds(10)
+    private val data = HandlerData() // mutable contents
 
-    private var username: String? = null
-    private var currentTrackResult: Result<CurrentTrack>? = null
-    private var playsResult: Result<LastFmRepository.TrackPlaysDto>? = null
-    private var tagsResult: Result<List<String>>? = null
-    private var curTrackStartPlayTime: Instant? = null
+    init {
+        UiHandler(repository, settings, ::invalidate, data)
+    }
 
     override fun onGetTemplate(): Template {
-        username = settings.username
-        return createTemplate(currentTrackResult, playsResult, tagsResult)
+        return createTemplate(data.currentTrackResult, data.playsResult, data.tagsResult)
     }
 
     private fun createTemplate(
@@ -47,6 +41,7 @@ class CarAppScreen(
         playsResult: Result<LastFmRepository.TrackPlaysDto>?,
         tagsResult: Result<List<String>>?,
     ): Template {
+        val username = settings.username
         val pane =
             if (username == null) {
                 createNoUsernamePane()
@@ -111,7 +106,7 @@ class CarAppScreen(
                 Row.Builder()
                     .setTitle(currentTrack.track.song)
                     .addText(trackDisplay.trackSubtitle(currentTrack))
-                    .addText(trackDisplay.trackTime(currentTrack, curTrackStartPlayTime))
+                    .addText(trackDisplay.trackTime(currentTrack, data.curTrackStartPlayTime))
                     .addAction(
                         getBookmarkAction(
                             BookmarksSetting(currentTrack.track, BookmarkType.TRACK_INFO),
@@ -163,50 +158,4 @@ class CarAppScreen(
             .build()
     }
 
-    private val handler = Handler(Looper.getMainLooper())
-
-    private val refreshRunnable = object : Runnable {
-        // Refresh UI every 0.1min
-        override fun run() {
-            handler.postDelayed(this, 6_000)
-            invalidate()
-        }
-    }
-
-    private val fetchTrackRunnable = object : Runnable {
-        // Fetch current track
-        override fun run() {
-            Thread {
-                var lastCurrentTrack = currentTrackResult?.valueOrNull?.track
-                var usernameVal = username
-                if (usernameVal != null) {
-                    currentTrackResult = repository.getCurrentTrack(usernameVal)
-                    val newCurPlay = currentTrackResult?.valueOrNull
-                    val newCurrentTrack = newCurPlay?.track
-                    if (newCurrentTrack != null && newCurrentTrack != lastCurrentTrack) {
-                        // Set now-playing start time
-                        curTrackStartPlayTime = if (newCurPlay.time == null) Instant.now() else null
-                        invalidate()
-                        // (Re)fetch these
-                        playsResult = null
-                        Thread {
-                            playsResult = repository.getTrackPlays(usernameVal, newCurrentTrack.artist, newCurrentTrack.song)
-                            invalidate()
-                        }.start()
-                        tagsResult = null
-                        Thread {
-                            tagsResult = repository.getTrackTags(usernameVal, newCurrentTrack)
-                            invalidate()
-                        }.start()
-                    }
-                }
-            }.start()
-            handler.postDelayed(this, refetchTime.toMillis())
-        }
-    }
-
-    init {
-        handler.post(refreshRunnable)
-        handler.post(fetchTrackRunnable)
-    }
 }
