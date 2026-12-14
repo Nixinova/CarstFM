@@ -1,6 +1,7 @@
 # Changelog
 
 ## Next
+- Changed tags to be capitalised.
 - Removed line carouseling.
 
 ## 1.3.2 (10)

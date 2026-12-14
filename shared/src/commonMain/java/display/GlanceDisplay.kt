@@ -5,6 +5,8 @@ import com.nixinova.carstfm.shared.repository.LastFmRepository
 import com.nixinova.carstfm.shared.util.DateFormatting
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
+import java.util.Locale.getDefault
 
 class GlanceDisplay() {
     fun plays(playsResult: Result<LastFmRepository.TrackPlaysDto>?): String {
@@ -84,7 +86,8 @@ class GlanceDisplay() {
             return "Untagged"
         }
 
-        val sortedTags = tagsResult.value.sortedBy { it.lowercase() }
-        return "Tags: " + sortedTags.joinToString(", ")
+        return "Tags: " + tagsResult.value
+            .sortedBy { it.lowercase() }
+            .joinToString(", ") { it.replaceFirstChar { x -> x.uppercase() } }
     }
 }
