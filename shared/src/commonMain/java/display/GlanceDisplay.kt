@@ -1,5 +1,6 @@
 package com.nixinova.carstfm.shared.display
 
+import com.nixinova.carstfm.shared.adaptor.GenrhizomeAdaptor
 import com.nixinova.carstfm.shared.model.Result
 import com.nixinova.carstfm.shared.repository.LastFmRepository
 import com.nixinova.carstfm.shared.util.DateFormatting
@@ -73,7 +74,7 @@ class GlanceDisplay() {
         return "From: " + albumsTextList.joinToString(", ")
     }
 
-    fun tags(tagsResult: Result<List<String>>?): String {
+    fun tags(tagsResult: Result<List<String>>?, genrhizome: GenrhizomeAdaptor): String {
         if (tagsResult == null) {
             return "Tags loading..."
         }
@@ -86,8 +87,13 @@ class GlanceDisplay() {
             return "Untagged"
         }
 
-        return "Tags: " + tagsResult.value
+        val tags = tagsResult.value.toTypedArray()
+        val genres = genrhizome.getFullSubGenres(tags)
+        val nonGenres = genrhizome.getNonGenres(tags)
+        val displayedTags = nonGenres + genres.map { it.replaceFirstChar { x -> x.uppercase() } }
+
+        return "Tags: " + displayedTags
             .sortedBy { it.lowercase() }
-            .joinToString(", ") { it.replaceFirstChar { x -> x.uppercase() } }
+            .joinToString(", ")
     }
 }

@@ -1,7 +1,8 @@
 # Changelog
 
 ## Next
-- Changed tags to be capitalised.
+- Added parent/sub-genre filtering
+- Changed genre tags to be capitalised.
 - Removed line carouseling.
 
 ## 1.3.2 (10)

@@ -14,6 +14,8 @@ import com.nixinova.carstfm.shared.model.CurrentTrack
 import com.nixinova.carstfm.shared.model.Result
 import com.nixinova.carstfm.shared.model.Settings
 import com.nixinova.carstfm.R
+import com.nixinova.carstfm.app.adaptor.FileReader
+import com.nixinova.carstfm.shared.adaptor.GenrhizomeAdaptor
 import com.nixinova.carstfm.shared.display.GlanceDisplay
 import com.nixinova.carstfm.shared.display.TrackDisplay
 import com.nixinova.carstfm.shared.handler.HandlerData
@@ -27,6 +29,9 @@ class CarAppScreen(
     private val settings: Settings
 ) : Screen(carContext) {
     private val data = HandlerData() // mutable contents
+    private val fileReader = FileReader(carContext)
+
+    private var genrhizome = GenrhizomeAdaptor { path: String -> fileReader.readFile(path) }
 
     init {
         UiHandler(repository, settings, ::invalidate, data)
@@ -123,7 +128,7 @@ class CarAppScreen(
                         "\n" +
                         glanceDisplay.uniqueAlbums(playsResult)
                     )
-                    .addText(glanceDisplay.tags(tagsResult))
+                    .addText(glanceDisplay.tags(tagsResult, genrhizome))
                     .addAction(
                         getBookmarkAction(
                             BookmarksSetting(currentTrack.track, BookmarkType.PLAYS_OR_TAGS),
